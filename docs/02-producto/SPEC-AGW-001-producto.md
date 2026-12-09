@@ -11,7 +11,7 @@
 | HU/TR Gateway | [HU-002](../03-historias-usuario/001-Conectividad/HU-002-gateway-aws.md) → [TR-002](../04-tareas/001-Conectividad/TR-002-paqgateway-app.md) + [TR-003](../04-tareas/001-Conectividad/TR-003-deploy-gateway-aws.md) |
 | HU/TR Instalador | [HU-003](../03-historias-usuario/001-Conectividad/HU-003-auto-instalador.md) → [TR-004](../04-tareas/001-Conectividad/TR-004-auto-instalador.md) |
 
-**No** usar [SPEC-AGW-002](agente-gateway/SPEC-AGW-002-ciclo-sql-y-updates.md) para el Gateway: ese placeholder es **Fase 2/3** (update + objetos SQL), no el MVP de conectividad.
+**No** usar [SPEC-AGW-002](SPEC-AGW-002-update-agente-y-esquema.md) para el Gateway: es **Fase 2/3** (update + objetos SQL, Estado Pendiente), no el MVP de conectividad.
 
 Este documento es la **fuente de verdad**. Si una HU, un TR o un agente de IA contradicen este SPEC, manda el SPEC. Si falta algo, se actualiza el SPEC **antes** de codear.
 

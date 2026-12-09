@@ -70,7 +70,11 @@ app.MapGet("/internal/agents/{agentId}/status", (
         AgentId = agentId,
         Status = status,
         LastSeenAt = registration?.LastSeenAt,
-        LastSeenIp = registration?.LastSeenIp
+        LastSeenIp = registration?.LastSeenIp,
+        AgentVersion = registration?.AgentVersion ?? "",
+        WaveVersion = registration?.WaveVersion ?? "",
+        SchemaVersionApplied = registration?.SchemaVersionApplied,
+        Readiness = registration?.Readiness ?? ""
     };
     return Results.Json(response, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
 });

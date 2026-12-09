@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Options;
 using PaqAgent.Acopios;
+using PaqAgent.Arca;
 using PaqAgent.Articulos;
 using PaqAgent.AsientosContables;
 using PaqAgent.Auth;
@@ -24,6 +25,7 @@ using PaqAgent.Saldos;
 using PaqAgent.Seguridad;
 using PaqAgent.Stock;
 using PaqAgent.Tango;
+using PaqAgent.Wave;
 using PaqContracts;
 
 namespace PaqAgent;
@@ -104,6 +106,8 @@ public sealed class AgentGatewayConnector : BackgroundService
     private readonly AsientosContablesUpdateRunner asientosContablesUpdateRunner;
     private readonly AsientosContablesDeleteRunner asientosContablesDeleteRunner;
     private readonly SeguridadGatewayRunner seguridadGatewayRunner;
+    private readonly ArcaGatewayRunner arcaGatewayRunner;
+    private readonly WaveJobCoordinator waveJobCoordinator;
     private HubConnection? hubConnection;
     private string readiness = "network_ok";
     private readonly string agentVersion;
@@ -174,7 +178,9 @@ public sealed class AgentGatewayConnector : BackgroundService
         AsientosContablesCreateRunner asientosContablesCreateRunner,
         AsientosContablesUpdateRunner asientosContablesUpdateRunner,
         AsientosContablesDeleteRunner asientosContablesDeleteRunner,
-        SeguridadGatewayRunner seguridadGatewayRunner)
+        SeguridadGatewayRunner seguridadGatewayRunner,
+        ArcaGatewayRunner arcaGatewayRunner,
+        WaveJobCoordinator waveJobCoordinator)
     {
         this.agentOptions = agentOptions.Value;
         this.logger = logger;
@@ -241,6 +247,8 @@ public sealed class AgentGatewayConnector : BackgroundService
         this.asientosContablesUpdateRunner = asientosContablesUpdateRunner;
         this.asientosContablesDeleteRunner = asientosContablesDeleteRunner;
         this.seguridadGatewayRunner = seguridadGatewayRunner;
+        this.arcaGatewayRunner = arcaGatewayRunner;
+        this.waveJobCoordinator = waveJobCoordinator;
         agentVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "0.0.0";
         machineName = Environment.MachineName;
     }
@@ -401,6 +409,7 @@ public sealed class AgentGatewayConnector : BackgroundService
                 AgentId = agentOptions.AgentId,
                 ClientId = agentOptions.ClientId,
                 AgentVersion = agentVersion,
+                WaveVersion = WaveVersionSelector.Select(agentOptions.WaveVersion, candidate: null, readiness),
                 Readiness = readiness,
                 TimestampUtc = timeProvider.GetUtcNow()
             },
@@ -424,8 +433,18 @@ public sealed class AgentGatewayConnector : BackgroundService
 
         var started = timeProvider.GetUtcNow();
         JobResult result;
+        var waveResult = await waveJobCoordinator
+            .TryHandleAsync(request, agentOptions.WaveVersion, CancellationToken.None)
+            .ConfigureAwait(false);
 
-        if (string.Equals(request.Operation, JobOperations.DiagnosticsRun, StringComparison.Ordinal))
+        if (waveResult is not null)
+        {
+            waveResult.TraceId = request.TraceId;
+            waveResult.JobId = request.JobId;
+            waveResult.DurationMs = (long)(timeProvider.GetUtcNow() - started).TotalMilliseconds;
+            result = waveResult;
+        }
+        else if (string.Equals(request.Operation, JobOperations.DiagnosticsRun, StringComparison.Ordinal))
         {
             var outcome = await diagnosticsRunner
                 .RunAsync(agentOptions, agentVersion, machineName, CancellationToken.None)
@@ -1214,6 +1233,32 @@ public sealed class AgentGatewayConnector : BackgroundService
                 DurationMs = (long)(timeProvider.GetUtcNow() - started).TotalMilliseconds
             };
         }
+        else if (ArcaCatalog.TryGet(request.Operation, out var arcaDefinition))
+        {
+            logger.LogInformation(
+                "Ejecutando {Operation} jobId={JobId} traceId={TraceId}",
+                request.Operation,
+                request.JobId,
+                request.TraceId);
+            var arcaOutcome = await arcaGatewayRunner
+                .RunAsync(
+                    arcaDefinition,
+                    agentOptions,
+                    request.Parameters,
+                    request.TimeoutSeconds,
+                    CancellationToken.None)
+                .ConfigureAwait(false);
+            result = new JobResult
+            {
+                TraceId = request.TraceId,
+                JobId = request.JobId,
+                Status = arcaOutcome.Status,
+                Data = arcaOutcome.Data,
+                ErrorCode = arcaOutcome.ErrorCode,
+                ErrorMessage = arcaOutcome.ErrorMessage,
+                DurationMs = (long)(timeProvider.GetUtcNow() - started).TotalMilliseconds
+            };
+        }
         else if (readiness is "network_ok")
         {
             result = new JobResult
@@ -1235,7 +1280,7 @@ public sealed class AgentGatewayConnector : BackgroundService
                 Status = JobStatuses.Failed,
                 ErrorCode = "OPERATION_NOT_ALLOWED",
                 ErrorMessage =
-                    $"operation '{request.Operation}' not in whitelist (shell + D1–D6 + Seguridad + AsientosContables + GEN-34 installation)",
+                    $"operation '{request.Operation}' not in whitelist (shell + D1–D6 + Seguridad + AsientosContables + GEN-32 arca + GEN-34 installation)",
                 DurationMs = (long)(timeProvider.GetUtcNow() - started).TotalMilliseconds
             };
         }

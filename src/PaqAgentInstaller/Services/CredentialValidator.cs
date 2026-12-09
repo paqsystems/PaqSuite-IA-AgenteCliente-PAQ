@@ -42,6 +42,11 @@ public static class CredentialValidator
             errors.Add("Base diccionario es obligatoria.");
         }
 
+        if (!InstallGate.IsSupportedTenancy(session.Tenancy))
+        {
+            errors.Add("Tenancy es obligatoria: single o multi.");
+        }
+
         if (string.IsNullOrWhiteSpace(session.SqlUser))
         {
             errors.Add("Usuario SQL es obligatorio.");

@@ -3,9 +3,10 @@ namespace PaqAgentInstaller;
 static class Program
 {
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
+        var force = args.Any(arg => string.Equals(arg, "--force", StringComparison.OrdinalIgnoreCase));
         ApplicationConfiguration.Initialize();
-        Application.Run(new WizardForm());
+        Application.Run(new WizardForm(force));
     }
 }

@@ -98,7 +98,8 @@ public sealed class SeguridadGatewayRunner
                 continue;
             }
 
-            if (paramName.StartsWith("id_", StringComparison.OrdinalIgnoreCase))
+            if (paramName.Equals("id", StringComparison.OrdinalIgnoreCase)
+                || paramName.StartsWith("id_", StringComparison.OrdinalIgnoreCase))
             {
                 var parsed = ToInt(value);
                 if (parsed is > 0)

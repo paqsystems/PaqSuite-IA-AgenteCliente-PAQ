@@ -12,6 +12,8 @@ public sealed class InstallerSession
     public string SqlServer { get; set; } = "";
     public int? SqlPort { get; set; }
     public string SqlDatabase { get; set; } = "";
+    public string Tenancy { get; set; } = "";
+    public bool Force { get; set; }
     public string SqlUser { get; set; } = "";
     public string SqlPassword { get; set; } = "";
     public bool SqlEncrypt { get; set; } = true;
@@ -48,6 +50,9 @@ public sealed class AgentLocalSettingsDocument
 
     [JsonPropertyName("gatewayUrl")]
     public string GatewayUrl { get; set; } = "";
+
+    [JsonPropertyName("tenancy")]
+    public string Tenancy { get; set; } = "";
 
     [JsonPropertyName("sql")]
     public AgentLocalSqlSettings Sql { get; set; } = new();

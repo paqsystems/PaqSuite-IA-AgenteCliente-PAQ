@@ -90,11 +90,7 @@ public sealed class AgentHub : Hub<IAgentClient>
 
         var http = Context.GetHttpContext();
         var remoteIp = http?.Connection.RemoteIpAddress?.ToString();
-        registry.Touch(
-            agentId,
-            timeProvider.GetUtcNow(),
-            remoteIp,
-            string.IsNullOrWhiteSpace(heartbeat.Readiness) ? null : heartbeat.Readiness);
+        registry.Touch(agentId, timeProvider.GetUtcNow(), remoteIp, heartbeat);
 
         return Task.CompletedTask;
     }

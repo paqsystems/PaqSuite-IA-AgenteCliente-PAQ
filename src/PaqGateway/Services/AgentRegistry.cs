@@ -10,13 +10,16 @@ public sealed class AgentRegistration
     public required string ConnectionId { get; init; }
     public DateTimeOffset LastSeenAt { get; set; }
     public string? LastSeenIp { get; set; }
+    public string AgentVersion { get; set; } = "";
+    public string WaveVersion { get; set; } = "";
+    public string? SchemaVersionApplied { get; set; }
     public string Readiness { get; set; } = "network_ok";
 }
 
 public interface IAgentRegistry
 {
     void Register(AgentRegistration registration);
-    void Touch(string agentId, DateTimeOffset at, string? lastSeenIp, string? readiness);
+    void Touch(string agentId, DateTimeOffset at, string? lastSeenIp, AgentHeartbeat heartbeat);
     void UnregisterByConnection(string connectionId);
     bool TryGet(string agentId, out AgentRegistration? registration);
     string ResolvePresence(AgentRegistration? registration, DateTimeOffset nowUtc, int ttlSeconds);
@@ -33,7 +36,7 @@ public sealed class AgentRegistry : IAgentRegistry
         agentIdByConnectionId[registration.ConnectionId] = registration.AgentId;
     }
 
-    public void Touch(string agentId, DateTimeOffset at, string? lastSeenIp, string? readiness)
+    public void Touch(string agentId, DateTimeOffset at, string? lastSeenIp, AgentHeartbeat heartbeat)
     {
         if (!byAgentId.TryGetValue(agentId, out var existing))
         {
@@ -46,9 +49,12 @@ public sealed class AgentRegistry : IAgentRegistry
             existing.LastSeenIp = lastSeenIp;
         }
 
-        if (!string.IsNullOrWhiteSpace(readiness))
+        existing.AgentVersion = heartbeat.AgentVersion ?? "";
+        existing.WaveVersion = heartbeat.WaveVersion ?? "";
+        existing.SchemaVersionApplied = heartbeat.SchemaVersionApplied;
+        if (!string.IsNullOrWhiteSpace(heartbeat.Readiness))
         {
-            existing.Readiness = readiness;
+            existing.Readiness = heartbeat.Readiness;
         }
     }
 

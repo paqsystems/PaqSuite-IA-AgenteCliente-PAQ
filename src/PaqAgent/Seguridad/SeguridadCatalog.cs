@@ -27,6 +27,10 @@ public static class SeguridadCatalog
             ["seguridad.grupos-empresarios.list"] = Def(
                 "seguridad.grupos-empresarios.list",
                 "dbo.PAQ_Seguridad_GruposEmpresarios_List"),
+            ["seguridad.grupos-empresarios.get"] = Def(
+                "seguridad.grupos-empresarios.get",
+                "dbo.PAQ_Seguridad_GruposEmpresarios_Get",
+                "id"),
         };
 
     public static IReadOnlyCollection<string> Operations => ByOperation.Keys;

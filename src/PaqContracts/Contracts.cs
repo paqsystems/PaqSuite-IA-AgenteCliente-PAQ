@@ -24,6 +24,7 @@ public static class ErrorCodes
     public const string AgentOffline = "AGENT_OFFLINE";
     public const string AgentTimeout = "AGENT_TIMEOUT";
     public const string AgentAuthFailed = "AGENT_AUTH_FAILED";
+    public const string AgentWavePending = "AGENT_WAVE_PENDING";
 }
 
 /// <summary>Nombres de métodos hub Agent↔Gateway (M9).</summary>
@@ -54,6 +55,15 @@ public static class JobOperations
     public const string InstallationInstall = "installation.install";
     public const string InstallationUpdate = "installation.update";
     public const string CompanyProvision = "company.provision";
+
+    /// <summary>PROVISIONAL-Q5. No reutiliza installation.update.</summary>
+    public const string AgentSelfUpdate = "agent.selfUpdate";
+
+    /// <summary>PROVISIONAL-Q5. No reutiliza company.provision.</summary>
+    public const string SchemaSeedEmpresa = "schema.seedEmpresa";
+
+    /// <summary>PROVISIONAL-Q5. El test no afirma este literal.</summary>
+    public const string SchemaCompanyVersion = "schema.companyVersion";
 }
 
 public sealed class JobRequest
@@ -84,6 +94,7 @@ public sealed class AgentHeartbeat
     public string AgentId { get; set; } = "";
     public string ClientId { get; set; } = "";
     public string AgentVersion { get; set; } = "";
+    public string WaveVersion { get; set; } = "";
     public string? SchemaVersionApplied { get; set; }
     public string Readiness { get; set; } = "network_ok";
     public DateTimeOffset TimestampUtc { get; set; }
@@ -95,6 +106,10 @@ public sealed class AgentStatusResponse
     public string Status { get; set; } = AgentPresenceStatuses.Offline;
     public DateTimeOffset? LastSeenAt { get; set; }
     public string? LastSeenIp { get; set; }
+    public string AgentVersion { get; set; } = "";
+    public string WaveVersion { get; set; } = "";
+    public string? SchemaVersionApplied { get; set; }
+    public string Readiness { get; set; } = "";
 }
 
 /// <summary>Heartbeat 30 s / TTL online 90 s (H8).</summary>

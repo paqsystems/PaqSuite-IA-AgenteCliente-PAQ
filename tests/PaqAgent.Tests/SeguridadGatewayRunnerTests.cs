@@ -10,12 +10,15 @@ public class SeguridadGatewayRunnerTests
     [Fact]
     public void Catalog_containsFiveOps()
     {
-        Assert.Equal(5, SeguridadCatalog.Operations.Count);
+        Assert.Equal(6, SeguridadCatalog.Operations.Count);
         Assert.True(SeguridadCatalog.TryGet("seguridad.roles.list", out _));
         Assert.True(SeguridadCatalog.TryGet("seguridad.users.list", out _));
         Assert.True(SeguridadCatalog.TryGet("seguridad.empresas.list", out _));
         Assert.True(SeguridadCatalog.TryGet("seguridad.permisos.list", out _));
         Assert.True(SeguridadCatalog.TryGet("seguridad.grupos-empresarios.list", out _));
+        Assert.True(SeguridadCatalog.TryGet("seguridad.grupos-empresarios.get", out var gruposGet));
+        Assert.Equal("dbo.PAQ_Seguridad_GruposEmpresarios_Get", gruposGet.StoredProcedure);
+        Assert.Contains("id", gruposGet.Parameters);
     }
 
     [Fact]
@@ -123,6 +126,32 @@ public class SeguridadGatewayRunnerTests
         Assert.NotNull(capturedParams);
         Assert.Equal(7, capturedParams!["@IdUsuario"]);
         Assert.Equal(3, capturedParams["@IdEmpresa"]);
+    }
+
+    [Fact]
+    public async Task RunAsync_gruposGet_mapsIdToSpParameter()
+    {
+        IReadOnlyDictionary<string, object?>? capturedParams = null;
+        var runner = new SeguridadGatewayRunner(new FakeExecutor((_, sp, spParams) =>
+        {
+            Assert.Equal("dbo.PAQ_Seguridad_GruposEmpresarios_Get", sp);
+            capturedParams = spParams;
+            return new List<IReadOnlyList<Dictionary<string, object?>>> { Array.Empty<Dictionary<string, object?>>() };
+        }));
+
+        Assert.True(SeguridadCatalog.TryGet("seguridad.grupos-empresarios.get", out var def));
+        var outcome = await runner.RunAsync(
+            def,
+            LabOptionsWithSql(),
+            new Dictionary<string, object?> { ["id"] = 15 },
+            30,
+            CancellationToken.None);
+
+        Assert.Equal(JobStatuses.Success, outcome.Status);
+        Assert.NotNull(capturedParams);
+        Assert.Equal(15, capturedParams!["@Id"]);
+        var data = Assert.IsType<Dictionary<string, object?>>(outcome.Data);
+        Assert.Contains("items", data);
     }
 
     [Fact]

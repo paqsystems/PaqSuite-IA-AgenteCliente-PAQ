@@ -146,7 +146,7 @@ Implementación: versión de agente + `opsCatalogHash` o lista de familias en he
 |-------|--------|
 | Dirección release train + flota | Este documento |
 | Análisis SQL vs Forge vs binario | [plan-ciclo-sql-y-updates.md](agente-gateway/plan-ciclo-sql-y-updates.md) |
-| SPEC formal fase 2 | [SPEC-AGW-002-ciclo-sql-y-updates.md](agente-gateway/SPEC-AGW-002-ciclo-sql-y-updates.md) (placeholder) |
+| SPEC formal fase 2+3 | [SPEC-AGW-002-update-agente-y-esquema.md](SPEC-AGW-002-update-agente-y-esquema.md) (Pendiente, Paso A) |
 | Orquestador Framework | [34-instalacion-actualizacion-proyecto.md](../../../PaqSuite-IA-FRAMEWORK/docs/02-producto/34-instalacion-actualizacion-proyecto.md) |
 
 Checklist al cerrar un release Tango gateway:

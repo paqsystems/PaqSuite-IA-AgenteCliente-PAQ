@@ -27,6 +27,7 @@ public sealed class WizardForm : Form
     private readonly TextBox sqlServerBox = new();
     private readonly TextBox sqlPortBox = new();
     private readonly TextBox sqlDatabaseBox = new();
+    private readonly ComboBox tenancyBox = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly TextBox sqlUserBox = new();
     private readonly TextBox sqlPasswordBox = new();
     private readonly CheckBox encryptCheckBox = new();
@@ -51,7 +52,13 @@ public sealed class WizardForm : Form
     ];
 
     public WizardForm()
+        : this(false)
     {
+    }
+
+    public WizardForm(bool force)
+    {
+        session.Force = force;
         Text = "PaqAgent — Instalador";
         Width = 780;
         Height = 640;
@@ -100,6 +107,8 @@ public sealed class WizardForm : Form
         encryptCheckBox.Checked = true;
         trustCertCheckBox.Checked = true;
         installDirBox.Text = @"C:\PaqSystems\PaqAgent";
+        tenancyBox.Items.Add("single");
+        tenancyBox.Items.Add("multi");
 
         ShowStep(0);
     }
@@ -247,6 +256,7 @@ public sealed class WizardForm : Form
         AddRow("Servidor SQL", sqlServerBox);
         AddRow("Puerto SQL (opc.)", sqlPortBox);
         AddRow("Base diccionario", sqlDatabaseBox);
+        AddRow("Tenancy", tenancyBox);
         AddRow("Usuario SQL", sqlUserBox);
         AddRow("Contraseña SQL", sqlPasswordBox, password: true);
         AddRow("Dir. instalación", installDirBox);
@@ -336,6 +346,7 @@ public sealed class WizardForm : Form
         session.GatewayUrl = gatewayUrlBox.Text;
         session.SqlServer = sqlServerBox.Text;
         session.SqlDatabase = sqlDatabaseBox.Text;
+        session.Tenancy = tenancyBox.SelectedItem as string ?? "";
         session.SqlUser = sqlUserBox.Text;
         session.SqlPassword = sqlPasswordBox.Text;
         session.SqlEncrypt = encryptCheckBox.Checked;
@@ -438,23 +449,26 @@ public sealed class WizardForm : Form
             throw new InvalidOperationException("Directorio de instalación vacío.");
         }
 
-        if (AppSettingsLocalWriter.Exists(target))
+        var alreadyInstalled = AppSettingsLocalWriter.Exists(target);
+        if (InstallGate.ShouldStopBecauseAlreadyInstalled(alreadyInstalled, session.Force))
         {
-            var answer = MessageBox.Show(
-                this,
-                "Ya existe appsettings.local.json. ¿Sobrescribir?",
-                "Confirmar",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning);
-            if (answer != DialogResult.Yes)
-            {
-                session.LastMessage = "Instalación cancelada: no se sobrescribió appsettings.local.json.";
-                return Task.CompletedTask;
-            }
+            session.LastMessage = "El alta ya existe. Sin --force no se vuelve a correr.";
+            return Task.CompletedTask;
         }
 
+        var backup = alreadyInstalled ? AppSettingsLocalWriter.Backup(target) : null;
         AgentFilesCopier.InstallAgentBinaries(target);
         AppSettingsLocalWriter.Write(session, target);
+        var sql = InstallSqlPhase.Apply(target, session.Tenancy);
+        if (!sql.Ok)
+        {
+            AppSettingsLocalWriter.RestoreOrDelete(target, backup);
+            session.LastMessage = sql.Message;
+            throw new InvalidOperationException(sql.Message);
+        }
+
+        AppSettingsLocalWriter.DiscardBackup(backup);
+
         var exe = AgentFilesCopier.FindAgentExecutable(target);
         var serviceResult = WindowsServiceInstaller.InstallAndStart(exe);
         session.LastMessage = serviceResult.Ok

@@ -6,6 +6,7 @@ public sealed class AgentOptions
     public string ClientId { get; set; } = "";
     public string AgentToken { get; set; } = "";
     public string GatewayUrl { get; set; } = "";
+    public string WaveVersion { get; set; } = "";
     public SqlOptions Sql { get; set; } = new();
     public SqlMigrationOptions SqlMigrations { get; set; } = new();
     public InstallationOptions Installation { get; set; } = new();

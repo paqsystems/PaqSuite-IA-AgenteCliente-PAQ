@@ -52,7 +52,7 @@ Un cliente en **modo agente**, sin Tailscale y sin IP obligatoria en `empresas_c
 
 ## Fase 2 — Los agentes reconocen que deben actualizarse
 
-**SPEC (a formalizar):** [SPEC-AGW-002](agente-gateway/SPEC-AGW-002-ciclo-sql-y-updates.md) — frente **C** del plan (nueva versión del binario).
+**SPEC:** [SPEC-AGW-002](SPEC-AGW-002-update-agente-y-esquema.md) — frente **C** (Estado Pendiente, Paso A).
 
 ### Qué es
 
@@ -78,7 +78,7 @@ Fase 1 aceptada. El canal público TANGO del instalador ya existe (D9).
 
 ## Fase 3 — Objetos SQL: los aplica el agente
 
-**SPEC (a formalizar):** mismo SPEC-AGW-002 — frente **A** del plan (bootstrap / update SQL PQ).
+**SPEC:** mismo [SPEC-AGW-002](SPEC-AGW-002-update-agente-y-esquema.md) — frente **A** (Estado Pendiente, Paso A).
 
 ### La pregunta (cerrada en insumo)
 
@@ -110,8 +110,8 @@ Fase 1 verde. Fase 2 y 3 se especifican en el mismo SPEC-002. En código convien
 | Fase | Nombre corto | Pregunta que responde | Artefacto |
 |------|--------------|------------------------|-----------|
 | **1** | Caño | ¿Laravel habla con Tango sin VPN ni IP del cliente? | SPEC-AGW-001 |
-| **2** | Update agente | ¿Cada instalación sabe / puede actualizar el binario? | SPEC-AGW-002 (frente C) |
-| **3** | Objetos SQL | ¿El instalador/agente aplica el esquema en el cliente? (sí, modo agente) | SPEC-AGW-002 (frente A) |
+| **2** | Update agente | ¿Cada instalación sabe / puede actualizar el binario? | [SPEC-AGW-002](SPEC-AGW-002-update-agente-y-esquema.md) frente C (Pendiente) |
+| **3** | Objetos SQL | ¿El instalador/agente aplica el esquema en el cliente? (sí, modo agente) | SPEC-AGW-002 frente A (Pendiente) |
 
 Trabajo Laravel del contrato del MVP: repo **PaqSuite-IA-TANGO**.  
 Este repo: agente, gateway, instalador, docs.

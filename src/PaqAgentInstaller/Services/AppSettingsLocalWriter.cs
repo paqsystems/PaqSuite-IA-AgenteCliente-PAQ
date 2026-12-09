@@ -21,6 +21,7 @@ public static class AppSettingsLocalWriter
             ClientId = session.ClientId.Trim(),
             AgentToken = session.AgentToken,
             GatewayUrl = session.GatewayUrl.Trim(),
+            Tenancy = session.Tenancy.Trim(),
             Sql = new AgentLocalSqlSettings
             {
                 Server = session.SqlServer.Trim(),
@@ -39,4 +40,42 @@ public static class AppSettingsLocalWriter
 
     public static bool Exists(string targetDirectory) =>
         File.Exists(Path.Combine(targetDirectory, "appsettings.local.json"));
+
+    public static void Delete(string targetDirectory)
+    {
+        var path = Path.Combine(targetDirectory, "appsettings.local.json");
+        if (File.Exists(path))
+        {
+            File.Delete(path);
+        }
+    }
+
+    public static string Backup(string targetDirectory)
+    {
+        var source = Path.Combine(targetDirectory, "appsettings.local.json");
+        var backup = Path.Combine(Path.GetTempPath(), "paq-appsettings-" + Guid.NewGuid().ToString("N") + ".json");
+        File.Copy(source, backup, overwrite: true);
+        return backup;
+    }
+
+    public static void RestoreOrDelete(string targetDirectory, string? backupPath)
+    {
+        var target = Path.Combine(targetDirectory, "appsettings.local.json");
+        if (!string.IsNullOrWhiteSpace(backupPath) && File.Exists(backupPath))
+        {
+            File.Copy(backupPath, target, overwrite: true);
+            File.Delete(backupPath);
+            return;
+        }
+
+        Delete(targetDirectory);
+    }
+
+    public static void DiscardBackup(string? backupPath)
+    {
+        if (!string.IsNullOrWhiteSpace(backupPath) && File.Exists(backupPath))
+        {
+            File.Delete(backupPath);
+        }
+    }
 }

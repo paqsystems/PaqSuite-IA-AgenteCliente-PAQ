@@ -3,7 +3,7 @@
 | Campo | Valor |
 |-------|--------|
 | Fecha | 2026-09-13 |
-| Estado | Insumo — **no** es SPEC. No generar HU/TR ni código desde este archivo sin Paso A |
+| Estado | Insumo histórico. El Paso A ya está en [SPEC-AGW-002](../SPEC-AGW-002-update-agente-y-esquema.md) (Pendiente). No generar HU/TR ni código desde este archivo |
 | Destino | Formalizar como parte de **SPEC-AGW-002** (frente C: binario). Handshake/oleadas pueden ser slice interno; **mismo** SPEC que el frente A |
 | Relato funcional | [../circuito-actualizacion-agente-funcional.md](../circuito-actualizacion-agente-funcional.md) |
 | Insumo SQL (hermano) | [insumo-spec-agw-002-objetos-sql.md](insumo-spec-agw-002-objetos-sql.md) |

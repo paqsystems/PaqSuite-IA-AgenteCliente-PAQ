@@ -3,7 +3,7 @@
 | Campo | Valor |
 |-------|--------|
 | Fecha | 2026-09-13 |
-| Estado | Insumo — **no** es SPEC. No generar HU/TR ni código desde este archivo sin Paso A |
+| Estado | Insumo histórico. El Paso A ya está en [SPEC-AGW-002](../SPEC-AGW-002-update-agente-y-esquema.md) (Pendiente). No generar HU/TR ni código desde este archivo |
 | Destino | Formalizar como parte de **SPEC-AGW-002** (frente A: paquete SQL). Mismo identificador que el frente C (binario); el Paso A decide un SPEC o slices internos |
 | Relato funcional | [../circuito-objetos-sql-agente-funcional.md](../circuito-objetos-sql-agente-funcional.md) |
 | Circuito hermano | [../circuito-actualizacion-agente-funcional.md](../circuito-actualizacion-agente-funcional.md) · [insumo-spec-agw-002-update-agente.md](insumo-spec-agw-002-update-agente.md) |

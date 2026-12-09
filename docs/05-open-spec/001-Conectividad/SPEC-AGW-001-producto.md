@@ -6,4 +6,4 @@ Copia de trazabilidad SDD. **Fuente canónica:**
 
 Épica: 001-Conectividad. Identificador SPEC-AGW-001. Si este archivo y el canónico divergen, manda el canónico.
 
-HU-002 (Gateway) usa **este** SPEC (§6), no el placeholder fase 2: [SPEC-AGW-002](../../02-producto/agente-gateway/SPEC-AGW-002-ciclo-sql-y-updates.md).
+HU-002 (Gateway) usa **este** SPEC (§6), no la Fase 2/3: [SPEC-AGW-002](../../02-producto/SPEC-AGW-002-update-agente-y-esquema.md).

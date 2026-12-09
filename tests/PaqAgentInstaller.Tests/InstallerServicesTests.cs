@@ -40,7 +40,8 @@ public class CredentialValidatorTests
         SqlServer = "localhost",
         SqlDatabase = "dic",
         SqlUser = "u",
-        SqlPassword = "p"
+        SqlPassword = "p",
+        Tenancy = "single"
     };
 }
 
@@ -74,13 +75,15 @@ public class AppSettingsLocalWriterTests
                 SqlUser = "u",
                 SqlPassword = "p",
                 SqlEncrypt = true,
-                SqlTrustServerCertificate = true
+                SqlTrustServerCertificate = true,
+                Tenancy = "multi"
             };
             AppSettingsLocalWriter.Write(session, dir);
             var json = File.ReadAllText(Path.Combine(dir, "appsettings.local.json"));
             Assert.Contains("\"agentId\"", json, StringComparison.Ordinal);
             Assert.Contains("\"agentToken\"", json, StringComparison.Ordinal);
             Assert.Contains("\"port\": 1433", json, StringComparison.Ordinal);
+            Assert.Contains("\"tenancy\": \"multi\"", json, StringComparison.Ordinal);
             Assert.DoesNotContain("dev-agent-token", json, StringComparison.OrdinalIgnoreCase);
         }
         finally
@@ -199,6 +202,86 @@ public class AgentFilesCopierTests
             if (Directory.Exists(root))
             {
                 Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+}
+
+public class InstallGateTests
+{
+    [Fact]
+    public void Sin_force_el_alta_existente_se_frena()
+    {
+        Assert.True(InstallGate.ShouldStopBecauseAlreadyInstalled(settingsExist: true, force: false));
+        Assert.False(InstallGate.ShouldStopBecauseAlreadyInstalled(settingsExist: true, force: true));
+        Assert.False(InstallGate.ShouldStopBecauseAlreadyInstalled(settingsExist: false, force: false));
+    }
+
+    [Fact]
+    public void Sin_paquete_sql_no_queda_la_configuracion()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "paq-install-sql-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var session = new InstallerSession
+            {
+                AgentId = "id",
+                ClientId = "cli",
+                AgentToken = "tok",
+                GatewayUrl = InstallerDefaults.ProductionGatewayUrl,
+                SqlServer = "srv",
+                SqlDatabase = "dic",
+                SqlUser = "u",
+                SqlPassword = "p",
+                Tenancy = "single"
+            };
+            AppSettingsLocalWriter.Write(session, dir);
+            var outcome = InstallSqlPhase.Apply(dir, session.Tenancy);
+            Assert.False(outcome.Ok);
+            AppSettingsLocalWriter.Delete(dir);
+            Assert.False(AppSettingsLocalWriter.Exists(dir));
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Force_con_sql_fallido_restaura_la_configuracion_anterior()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "paq-install-restore-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var session = new InstallerSession
+            {
+                AgentId = "id-viejo",
+                ClientId = "cli",
+                AgentToken = "tok",
+                GatewayUrl = InstallerDefaults.ProductionGatewayUrl,
+                SqlServer = "srv",
+                SqlDatabase = "dic",
+                SqlUser = "u",
+                SqlPassword = "p",
+                Tenancy = "single"
+            };
+            AppSettingsLocalWriter.Write(session, dir);
+            var backup = AppSettingsLocalWriter.Backup(dir);
+            session.AgentId = "id-nuevo";
+            AppSettingsLocalWriter.Write(session, dir);
+            AppSettingsLocalWriter.RestoreOrDelete(dir, backup);
+            var json = File.ReadAllText(Path.Combine(dir, "appsettings.local.json"));
+            Assert.Contains("id-viejo", json, StringComparison.Ordinal);
+            Assert.DoesNotContain("id-nuevo", json, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, recursive: true);
             }
         }
     }

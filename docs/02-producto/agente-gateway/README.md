@@ -30,7 +30,7 @@ Análisis y fase 2 (no alteran el MVP de conectividad):
 | [../circuito-objetos-sql-agente-funcional.md](../circuito-objetos-sql-agente-funcional.md) | Relato funcionales: objetos SQL en el mismo exe |
 | [insumo-spec-agw-002-update-agente.md](insumo-spec-agw-002-update-agente.md) | Insumo Paso A (frente C; especificar junto al A) |
 | [insumo-spec-agw-002-objetos-sql.md](insumo-spec-agw-002-objetos-sql.md) | Insumo Paso A (frente A; MULTI/MONO, install/update, alta empresa) |
-| [SPEC-AGW-002-ciclo-sql-y-updates.md](SPEC-AGW-002-ciclo-sql-y-updates.md) | Placeholder SPEC fase 2 |
+| [../SPEC-AGW-002-update-agente-y-esquema.md](../SPEC-AGW-002-update-agente-y-esquema.md) | SPEC fase 2+3 (Pendiente, Paso A). El archivo local es solo puntero |
 | [codex-definicion.md](codex-definicion.md) | Spec alternativa Codex (referencia) |
 | [03-historias-usuario.md](03-historias-usuario.md) | Puntero al árbol HU |
 | [04-tareas-mvp.md](04-tareas-mvp.md) | Puntero al árbol TR |

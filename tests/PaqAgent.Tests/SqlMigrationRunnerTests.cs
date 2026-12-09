@@ -31,6 +31,8 @@ public sealed class SqlMigrationRunnerTests
 
         Assert.Contains(scripts, script => script.Phase == "dictionary");
         Assert.Contains(scripts, script => script.Phase == "company");
+        Assert.Contains(scripts, script => script.Migration.Contains("2026_10_15_000001_paq_seguridad_grupos_empresarios_get.sql", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(scripts, script => script.Migration.Contains("2026_10_15_000129_paq_partes_produccion_sueld_legajos_list.sql", StringComparison.OrdinalIgnoreCase));
         Assert.All(scripts, script => Assert.NotEmpty(script.Content));
     }
 }

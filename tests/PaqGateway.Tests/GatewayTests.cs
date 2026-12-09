@@ -222,3 +222,57 @@ public class DevStubGuardTests
         Assert.Contains("UseDevAuthStub", ex.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 }
+
+public class WaveHandshakeTests : IClassFixture<GatewayWebApplicationFactory>
+{
+    private readonly GatewayWebApplicationFactory factory;
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+    public WaveHandshakeTests(GatewayWebApplicationFactory factory) => this.factory = factory;
+
+    [Fact]
+    public async Task Status_returns_last_heartbeat_wave_fields()
+    {
+        await using var connection = await ConnectAgentAsync("wave-agent-01");
+        await connection.InvokeAsync(
+            HubMethodNames.Heartbeat,
+            new AgentHeartbeat
+            {
+                AgentId = "wave-agent-01",
+                ClientId = "lab",
+                AgentVersion = "1.4.0.0",
+                WaveVersion = "1.3.0",
+                SchemaVersionApplied = "1.2.0",
+                Readiness = "sql_connection_ok",
+                TimestampUtc = DateTimeOffset.UtcNow
+            });
+
+        var client = factory.CreateAuthorizedClient();
+        var status = await client.GetFromJsonAsync<AgentStatusResponse>(
+            "/internal/agents/wave-agent-01/status",
+            JsonOptions);
+
+        Assert.NotNull(status);
+        Assert.Equal(AgentPresenceStatuses.Online, status.Status);
+        Assert.Equal("1.4.0.0", status.AgentVersion);
+        Assert.Equal("1.3.0", status.WaveVersion);
+        Assert.Equal("1.2.0", status.SchemaVersionApplied);
+        Assert.Equal("sql_connection_ok", status.Readiness);
+
+        await connection.DisposeAsync();
+    }
+
+    private async Task<HubConnection> ConnectAgentAsync(string agentId)
+    {
+        var url =
+            $"http://localhost/agent-hub?agentId={Uri.EscapeDataString(agentId)}&clientId=lab&agentToken=lab-token-1";
+        var connection = new HubConnectionBuilder()
+            .WithUrl(url, options =>
+            {
+                options.HttpMessageHandlerFactory = _ => factory.Server.CreateHandler();
+            })
+            .Build();
+        await connection.StartAsync();
+        return connection;
+    }
+}

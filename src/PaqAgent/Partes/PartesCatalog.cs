@@ -68,7 +68,23 @@ public enum PartesResponseShape
     ParteOperarioEntradasCreate,
     ParteOperarioEntradasUpdate,
     ParteOperarioEntradasDelete,
-    ParteOperarioEntradasReclasificar
+    ParteOperarioEntradasReclasificar,
+    SueldLegajosList,
+    SueldLegajosCatalogUsuarios,
+    SueldLegajosCreate,
+    SueldLegajosUpdate,
+    SueldLegajosDelete,
+    SueldTareasList,
+    SueldTareasCreate,
+    SueldTareasUpdate,
+    SueldTareasDelete,
+    EstandaresList,
+    EstandaresCreate,
+    EstandaresUpdate,
+    EstandaresDelete,
+    EstandaresEspecificacion,
+    EstandaresEspecificacionUpdate,
+    InformesAuditoriaList
 }
 
 public sealed record PartesOperationDefinition(
@@ -782,6 +798,202 @@ public static class PartesCatalog
                 },
                 new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
                 PartesResponseShape.ParteOperarioEntradasReclasificar),
+            ["PartesProduccion.SueldLegajos.List"] = new(
+                "PartesProduccion.SueldLegajos.List",
+                "dbo.PAQ_PartesProduccion_SueldLegajos_List",
+                new[]
+                {
+                    "filter_nro_legajo", "filter_apellido", "filter_nombre", "filter_id_sueld_tarea",
+                    "sort", "dir", "dictionary_db"
+                },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["filter_nro_legajo"] = "FilterNroLegajo",
+                    ["filter_apellido"] = "FilterApellido",
+                    ["filter_nombre"] = "FilterNombre",
+                    ["filter_id_sueld_tarea"] = "FilterIdSueldTarea",
+                    ["sort"] = "Sort",
+                    ["dir"] = "Dir",
+                    ["dictionary_db"] = "DictionaryDb"
+                },
+                PartesResponseShape.SueldLegajosList),
+            ["PartesProduccion.SueldLegajos.CatalogUsuarios"] = new(
+                "PartesProduccion.SueldLegajos.CatalogUsuarios",
+                "dbo.PAQ_PartesProduccion_SueldLegajos_CatalogUsuarios",
+                new[] { "current_legajo_id", "dictionary_db" },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["current_legajo_id"] = "CurrentLegajoId",
+                    ["dictionary_db"] = "DictionaryDb"
+                },
+                PartesResponseShape.SueldLegajosCatalogUsuarios),
+            ["PartesProduccion.SueldLegajos.Create"] = new(
+                "PartesProduccion.SueldLegajos.Create",
+                "dbo.PAQ_PartesProduccion_SueldLegajos_Create",
+                new[] { "nro_legajo", "apellido", "nombre", "cuil", "id_sueld_tarea", "id_usuario" },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["nro_legajo"] = "NroLegajo",
+                    ["apellido"] = "Apellido",
+                    ["nombre"] = "Nombre",
+                    ["cuil"] = "Cuil",
+                    ["id_sueld_tarea"] = "IdSueldTarea",
+                    ["id_usuario"] = "IdUsuario"
+                },
+                PartesResponseShape.SueldLegajosCreate),
+            ["PartesProduccion.SueldLegajos.Update"] = new(
+                "PartesProduccion.SueldLegajos.Update",
+                "dbo.PAQ_PartesProduccion_SueldLegajos_Update",
+                new[] { "id", "apellido", "nombre", "cuil", "id_sueld_tarea", "id_usuario", "clear_usuario" },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["id"] = "Id",
+                    ["apellido"] = "Apellido",
+                    ["nombre"] = "Nombre",
+                    ["cuil"] = "Cuil",
+                    ["id_sueld_tarea"] = "IdSueldTarea",
+                    ["id_usuario"] = "IdUsuario",
+                    ["clear_usuario"] = "ClearUsuario"
+                },
+                PartesResponseShape.SueldLegajosUpdate),
+            ["PartesProduccion.SueldLegajos.Delete"] = new(
+                "PartesProduccion.SueldLegajos.Delete",
+                "dbo.PAQ_PartesProduccion_SueldLegajos_Delete",
+                new[] { "id" },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["id"] = "Id" },
+                PartesResponseShape.SueldLegajosDelete),
+            ["PartesProduccion.SueldTareas.List"] = new(
+                "PartesProduccion.SueldTareas.List",
+                "dbo.PAQ_PartesProduccion_SueldTareas_List",
+                new[] { "filter_codigo", "filter_descripcion", "sort", "dir" },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["filter_codigo"] = "FilterCodigo",
+                    ["filter_descripcion"] = "FilterDescripcion",
+                    ["sort"] = "Sort",
+                    ["dir"] = "Dir"
+                },
+                PartesResponseShape.SueldTareasList),
+            ["PartesProduccion.SueldTareas.Create"] = new(
+                "PartesProduccion.SueldTareas.Create",
+                "dbo.PAQ_PartesProduccion_SueldTareas_Create",
+                new[] { "codigo", "descripcion" },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["codigo"] = "Codigo",
+                    ["descripcion"] = "Descripcion"
+                },
+                PartesResponseShape.SueldTareasCreate),
+            ["PartesProduccion.SueldTareas.Update"] = new(
+                "PartesProduccion.SueldTareas.Update",
+                "dbo.PAQ_PartesProduccion_SueldTareas_Update",
+                new[] { "id", "codigo", "descripcion" },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["id"] = "Id",
+                    ["codigo"] = "Codigo",
+                    ["descripcion"] = "Descripcion"
+                },
+                PartesResponseShape.SueldTareasUpdate),
+            ["PartesProduccion.SueldTareas.Delete"] = new(
+                "PartesProduccion.SueldTareas.Delete",
+                "dbo.PAQ_PartesProduccion_SueldTareas_Delete",
+                new[] { "id" },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["id"] = "Id" },
+                PartesResponseShape.SueldTareasDelete),
+            ["PartesProduccion.EstandaresArticuloOperacion.List"] = new(
+                "PartesProduccion.EstandaresArticuloOperacion.List",
+                "dbo.PAQ_PartesProduccion_EstandaresArticuloOperacion_List",
+                new[]
+                {
+                    "filter_id_articulo", "filter_id_operacion", "filter_activo", "filter_vigente",
+                    "filter_fecha_referencia", "aggregate", "sort", "dir", "page", "page_size"
+                },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["filter_id_articulo"] = "FilterIdArticulo",
+                    ["filter_id_operacion"] = "FilterIdOperacion",
+                    ["filter_activo"] = "FilterActivo",
+                    ["filter_vigente"] = "FilterVigente",
+                    ["filter_fecha_referencia"] = "FilterFechaReferencia",
+                    ["aggregate"] = "Aggregate",
+                    ["sort"] = "Sort",
+                    ["dir"] = "Dir",
+                    ["page"] = "Page",
+                    ["page_size"] = "PageSize"
+                },
+                PartesResponseShape.EstandaresList),
+            ["PartesProduccion.EstandaresArticuloOperacion.Create"] = new(
+                "PartesProduccion.EstandaresArticuloOperacion.Create",
+                "dbo.PAQ_PartesProduccion_EstandaresArticuloOperacion_Create",
+                new[]
+                {
+                    "id_articulo", "id_operacion", "unidades_hora_std", "minutos_preparacion_std",
+                    "notas", "vigente_desde", "vigente_hasta", "activo"
+                },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["id_articulo"] = "IdArticulo",
+                    ["id_operacion"] = "IdOperacion",
+                    ["unidades_hora_std"] = "UnidadesHoraStd",
+                    ["minutos_preparacion_std"] = "MinutosPreparacionStd",
+                    ["notas"] = "Notas",
+                    ["vigente_desde"] = "VigenteDesde",
+                    ["vigente_hasta"] = "VigenteHasta",
+                    ["activo"] = "Activo"
+                },
+                PartesResponseShape.EstandaresCreate),
+            ["PartesProduccion.EstandaresArticuloOperacion.Update"] = new(
+                "PartesProduccion.EstandaresArticuloOperacion.Update",
+                "dbo.PAQ_PartesProduccion_EstandaresArticuloOperacion_Update",
+                new[]
+                {
+                    "id", "unidades_hora_std", "minutos_preparacion_std", "notas",
+                    "vigente_desde", "vigente_hasta", "set_vigente_desde", "set_vigente_hasta", "activo"
+                },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["id"] = "Id",
+                    ["unidades_hora_std"] = "UnidadesHoraStd",
+                    ["minutos_preparacion_std"] = "MinutosPreparacionStd",
+                    ["notas"] = "Notas",
+                    ["vigente_desde"] = "VigenteDesde",
+                    ["vigente_hasta"] = "VigenteHasta",
+                    ["set_vigente_desde"] = "SetVigenteDesde",
+                    ["set_vigente_hasta"] = "SetVigenteHasta",
+                    ["activo"] = "Activo"
+                },
+                PartesResponseShape.EstandaresUpdate),
+            ["PartesProduccion.EstandaresArticuloOperacion.Delete"] = new(
+                "PartesProduccion.EstandaresArticuloOperacion.Delete",
+                "dbo.PAQ_PartesProduccion_EstandaresArticuloOperacion_Delete",
+                new[] { "id" },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["id"] = "Id" },
+                PartesResponseShape.EstandaresDelete),
+            ["PartesProduccion.EstandaresArticuloOperacion.Especificacion"] = new(
+                "PartesProduccion.EstandaresArticuloOperacion.Especificacion",
+                "dbo.PAQ_PartesProduccion_EstandaresArticuloOperacion_Especificacion",
+                new[] { "id_articulo" },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["id_articulo"] = "IdArticulo" },
+                PartesResponseShape.EstandaresEspecificacion),
+            ["PartesProduccion.EstandaresArticuloOperacion.EspecificacionUpdate"] = new(
+                "PartesProduccion.EstandaresArticuloOperacion.EspecificacionUpdate",
+                "(orchestrated)",
+                new[] { "id_articulo", "aplicar_orden_automatico", "items", "operaciones" },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
+                PartesResponseShape.EstandaresEspecificacionUpdate),
+            ["PartesProduccion.InformesAuditoria.List"] = new(
+                "PartesProduccion.InformesAuditoria.List",
+                "dbo.PAQ_PartesProduccion_InformesAuditoria_List",
+                new[] { "filter_fecha_desde", "filter_fecha_hasta", "filter_id_turno", "filter_id_operario" },
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["filter_fecha_desde"] = "FilterFechaDesde",
+                    ["filter_fecha_hasta"] = "FilterFechaHasta",
+                    ["filter_id_turno"] = "FilterIdTurno",
+                    ["filter_id_operario"] = "FilterIdOperario"
+                },
+                PartesResponseShape.InformesAuditoriaList),
         };
 
     public static IReadOnlyCollection<string> Operations => ByOperation.Keys;

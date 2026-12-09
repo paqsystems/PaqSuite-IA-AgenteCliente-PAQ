@@ -1,0 +1,26 @@
+---
+description: Qué hacer cuando piden actualizar PaqAgent (compilar, publicar en la URL y pasar los 7 pasos)
+alwaysApply: true
+---
+
+# Actualizar el agente
+
+Cuando pidan actualizar PaqAgent, el agente en un cliente, o `PaqAgent.dll` / `PaqAgent.exe` en disco:
+
+1. En este repo, ejecutar `.\scripts\pack-installer.ps1`.
+2. Subir `artifacts\PaqAgentSetup.exe` y `artifacts\PaqAgentSetup.exe.sha256` a `s3://paqsystems-descarga-agentes/agentes/` (us-east-2) e invalidar CloudFront `EZ8KLNGDS514F` en `/agentes/PaqAgentSetup.exe` y `/agentes/PaqAgentSetup.exe.sha256`. Runbook: `docs/06-operacion/descarga-agentes-aws.md` §5.
+3. Responder solo con estos pasos. No proponer copiar DLL, carpetas `publish`, ni otro script.
+
+El instalador reemplaza `PaqAgent.exe` (ejecutable único). No actualiza una `PaqAgent.dll` suelta.
+
+Pasos para quien actualiza desde la URL:
+
+1. En PowerShell como administrador: `Stop-Service PaqAgent`.
+2. Bajar https://descarga.paqsystems.com/agentes/PaqAgentSetup.exe.
+3. Ejecutarlo como administrador.
+4. Directorio: `C:\PaqSystems\PaqAgent`.
+5. Completar identidad, SQL y gateway con los mismos datos que ya tiene ese servidor en `appsettings.local.json`. Probar SQL y Gateway.
+6. Cuando pregunte «Ya existe appsettings.local.json. ¿Sobrescribir?», responder **Sí**. Si responde No, no cambia ningún archivo.
+7. Al terminar, el servicio queda en **Running**.
+
+Comprobación: `C:\PaqSystems\PaqAgent\PaqAgent.exe` queda en unos 78 MB.

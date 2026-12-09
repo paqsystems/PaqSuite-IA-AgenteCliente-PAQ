@@ -10,7 +10,7 @@ public class PartesGatewayRunnerTests
     [Fact]
     public void Catalog_containsThirtyPartesOps()
     {
-        Assert.Equal(67, PartesCatalog.Operations.Count);
+        Assert.Equal(83, PartesCatalog.Operations.Count);
         Assert.True(PartesCatalog.TryGet("PartesProduccion.Parametros.List", out var paramsDef));
         Assert.Equal("dbo.PAQ_PartesProduccion_ParametrosList", paramsDef.StoredProcedure);
         Assert.True(PartesCatalog.TryGet("PartesProduccion.InformesGestion.List", out var informesDef));
@@ -126,6 +126,16 @@ public class PartesGatewayRunnerTests
         Assert.Equal(PartesResponseShape.ParteOperarioEntradasDelete, entradasDeleteDef.Shape);
         Assert.True(PartesCatalog.TryGet("PartesProduccion.PartesOperario.Entradas.Reclasificar", out var entradasReclasificarDef));
         Assert.Equal(PartesResponseShape.ParteOperarioEntradasReclasificar, entradasReclasificarDef.Shape);
+        Assert.True(PartesCatalog.TryGet("PartesProduccion.SueldLegajos.List", out var sueldListDef));
+        Assert.Equal("dbo.PAQ_PartesProduccion_SueldLegajos_List", sueldListDef.StoredProcedure);
+        Assert.True(PartesCatalog.TryGet("PartesProduccion.SueldLegajos.CatalogUsuarios", out _));
+        Assert.True(PartesCatalog.TryGet("PartesProduccion.SueldTareas.List", out _));
+        Assert.True(PartesCatalog.TryGet("PartesProduccion.EstandaresArticuloOperacion.List", out _));
+        Assert.True(PartesCatalog.TryGet("PartesProduccion.EstandaresArticuloOperacion.Especificacion", out _));
+        Assert.True(PartesCatalog.TryGet("PartesProduccion.EstandaresArticuloOperacion.EspecificacionUpdate", out var espUpd));
+        Assert.Equal("(orchestrated)", espUpd.StoredProcedure);
+        Assert.True(PartesCatalog.TryGet("PartesProduccion.InformesAuditoria.List", out var audDef));
+        Assert.Equal("dbo.PAQ_PartesProduccion_InformesAuditoria_List", audDef.StoredProcedure);
     }
 
     [Fact]
@@ -143,6 +153,42 @@ public class PartesGatewayRunnerTests
 
         Assert.Equal(JobStatuses.Failed, outcome.Status);
         Assert.Equal("INVALID_PARAMETERS", outcome.ErrorCode);
+    }
+
+    [Fact]
+    public async Task RunAsync_sueldLegajosList_flattensFilterAndReturnsItems()
+    {
+        IReadOnlyDictionary<string, object?>? captured = null;
+        var runner = new PartesGatewayRunner(new FakeExecutor((_, sp, spParams) =>
+        {
+            Assert.Equal("dbo.PAQ_PartesProduccion_SueldLegajos_List", sp);
+            captured = spParams;
+            return new List<IReadOnlyList<Dictionary<string, object?>>>
+            {
+                new List<Dictionary<string, object?>>
+                {
+                    new(StringComparer.OrdinalIgnoreCase) { ["id"] = 1, ["nro_legajo"] = 100 }
+                }
+            };
+        }));
+
+        Assert.True(PartesCatalog.TryGet("PartesProduccion.SueldLegajos.List", out var def));
+        var outcome = await runner.RunAsync(
+            def,
+            LabOptionsWithSql(),
+            new Dictionary<string, object?>
+            {
+                ["_database"] = "EMP",
+                ["filter"] = new Dictionary<string, object?> { ["apellido"] = "Perez" }
+            },
+            30,
+            CancellationToken.None);
+
+        Assert.Equal(JobStatuses.Success, outcome.Status);
+        Assert.Equal("Perez", captured!["FilterApellido"]?.ToString());
+        var data = Assert.IsType<Dictionary<string, object?>>(outcome.Data);
+        var items = Assert.IsAssignableFrom<IEnumerable<Dictionary<string, object?>>>(data["items"]);
+        Assert.Single(items);
     }
 
     [Fact]
@@ -248,6 +294,82 @@ public class PartesGatewayRunnerTests
         var resumen = Assert.IsType<Dictionary<string, object?>>(data["resumen"]);
         Assert.Equal(60, resumen["productive_minutes"]);
         Assert.Equal(83.33m, resumen["efficiency_pct"]);
+    }
+
+    [Fact]
+    public async Task RunAsync_dashboardGet_mapsKpisAndTops()
+    {
+        var runner = new PartesGatewayRunner(new FakeExecutor((_, sp, spParams) =>
+        {
+            Assert.Equal("dbo.PAQ_PartesProduccion_DashboardGet", sp);
+            Assert.Equal("2026-10-01", spParams["FechaDesde"]);
+            Assert.Equal("2026-10-15", spParams["FechaHasta"]);
+            Assert.Equal(2, spParams["IdTurno"]);
+            return new List<IReadOnlyList<Dictionary<string, object?>>>
+            {
+                new List<Dictionary<string, object?>>
+                {
+                    new(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["partes_abiertos"] = 3,
+                        ["partes_enviados"] = 4,
+                        ["partes_aprobados"] = 5,
+                        ["partes_cerrados"] = 1,
+                        ["horas_productivas"] = 12.5m,
+                        ["horas_improductivas"] = 1.25m
+                    }
+                },
+                new List<Dictionary<string, object?>>
+                {
+                    new(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["id_operario"] = 11,
+                        ["nombre"] = "Perez Juan",
+                        ["horas_productivas"] = 8.5m
+                    }
+                },
+                new List<Dictionary<string, object?>>
+                {
+                    new(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["id_maquina"] = 22,
+                        ["codigo"] = "CNC-01",
+                        ["horas_productivas"] = 6.25m
+                    }
+                }
+            };
+        }));
+
+        Assert.True(PartesCatalog.TryGet("PartesProduccion.Dashboard.Get", out var def));
+        var outcome = await runner.RunAsync(
+            def,
+            LabOptionsWithSql(),
+            new Dictionary<string, object?>
+            {
+                ["_database"] = "EMP",
+                ["fecha_desde"] = "2026-10-01",
+                ["fecha_hasta"] = "2026-10-15",
+                ["id_turno"] = 2
+            },
+            30,
+            CancellationToken.None);
+
+        Assert.Equal(JobStatuses.Success, outcome.Status);
+        var data = Assert.IsType<Dictionary<string, object?>>(outcome.Data);
+        Assert.Equal(3, data["partes_abiertos"]);
+        Assert.Equal(4, data["partes_enviados"]);
+        Assert.Equal(5, data["partes_aprobados"]);
+        Assert.Equal(1, data["partes_cerrados"]);
+        Assert.Equal(12.5, data["horas_productivas"]);
+        Assert.Equal(1.25, data["horas_improductivas"]);
+        var operarios = Assert.IsAssignableFrom<IEnumerable<Dictionary<string, object?>>>(data["top_operarios"]).ToList();
+        Assert.Single(operarios);
+        Assert.Equal(11, operarios[0]["id_operario"]);
+        Assert.Equal("Perez Juan", operarios[0]["nombre"]);
+        var maquinas = Assert.IsAssignableFrom<IEnumerable<Dictionary<string, object?>>>(data["top_maquinas"]).ToList();
+        Assert.Single(maquinas);
+        Assert.Equal(22, maquinas[0]["id_maquina"]);
+        Assert.Equal("CNC-01", maquinas[0]["codigo"]);
     }
 
     [Fact]

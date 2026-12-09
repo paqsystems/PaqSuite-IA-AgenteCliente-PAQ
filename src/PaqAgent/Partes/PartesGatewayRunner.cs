@@ -29,6 +29,33 @@ public sealed class PartesGatewayRunner
         int timeoutSeconds,
         CancellationToken cancellationToken)
     {
+        parameters = FlattenNestedFilters(parameters);
+        if (definition.Shape == PartesResponseShape.SueldLegajosUpdate
+            && HasNullishKey(parameters, "id_usuario"))
+        {
+            var withClear = new Dictionary<string, object?>(parameters, StringComparer.OrdinalIgnoreCase)
+            {
+                ["clear_usuario"] = true
+            };
+            parameters = withClear;
+        }
+
+        if (definition.Shape == PartesResponseShape.EstandaresUpdate)
+        {
+            var withFlags = new Dictionary<string, object?>(parameters, StringComparer.OrdinalIgnoreCase);
+            if (parameters.ContainsKey("vigente_desde"))
+            {
+                withFlags["set_vigente_desde"] = true;
+            }
+
+            if (parameters.ContainsKey("vigente_hasta"))
+            {
+                withFlags["set_vigente_hasta"] = true;
+            }
+
+            parameters = withFlags;
+        }
+
         var databaseOverride = ExtractString(parameters, "_database");
         if (string.IsNullOrWhiteSpace(databaseOverride))
         {
@@ -53,6 +80,13 @@ public sealed class PartesGatewayRunner
                 databaseOverride: databaseOverride);
 
             var spParams = MapSpParameters(definition, parameters);
+            if ((definition.Shape == PartesResponseShape.SueldLegajosList
+                    || definition.Shape == PartesResponseShape.SueldLegajosCatalogUsuarios)
+                && string.IsNullOrWhiteSpace(Convert.ToString(spParams.GetValueOrDefault("DictionaryDb")))
+                && !string.IsNullOrWhiteSpace(agentOptions.Sql.Database))
+            {
+                spParams["DictionaryDb"] = agentOptions.Sql.Database;
+            }
 
             if (definition.Shape == PartesResponseShape.MaquinaGet
                 || definition.Shape == PartesResponseShape.MaquinaDelete)
@@ -350,6 +384,26 @@ public sealed class PartesGatewayRunner
                 PartesResponseShape.ParteOperarioPartesRevisarList => Ok(BuildParteOperarioPartesRevisarList(resultSets)),
                 PartesResponseShape.ParteOperarioPartesRevisarGet => BuildParteOperarioPartesRevisarGet(resultSets),
                 PartesResponseShape.ParteOperarioEntradasList => BuildParteOperarioEntradasList(resultSets),
+                PartesResponseShape.SueldLegajosList
+                    or PartesResponseShape.SueldLegajosCatalogUsuarios
+                    or PartesResponseShape.SueldTareasList
+                    or PartesResponseShape.EstandaresList
+                    => Ok(BuildGenericList(resultSets)),
+                PartesResponseShape.SueldLegajosCreate
+                    or PartesResponseShape.SueldLegajosUpdate
+                    => BuildGenericMutation(resultSets, "legajo", SueldLegajoErrorMap),
+                PartesResponseShape.SueldTareasCreate
+                    or PartesResponseShape.SueldTareasUpdate
+                    => BuildGenericMutation(resultSets, "tarea de sueldos", SueldTareaErrorMap),
+                PartesResponseShape.EstandaresCreate
+                    or PartesResponseShape.EstandaresUpdate
+                    => BuildGenericMutation(resultSets, "estandar", EstandarErrorMap),
+                PartesResponseShape.SueldLegajosDelete
+                    or PartesResponseShape.SueldTareasDelete
+                    or PartesResponseShape.EstandaresDelete
+                    => BuildGenericDelete(resultSets),
+                PartesResponseShape.EstandaresEspecificacion => BuildEstandaresEspecificacion(resultSets),
+                PartesResponseShape.InformesAuditoriaList => Ok(BuildInformesAuditoria(resultSets)),
                 _ => Fail("INTERNAL_ERROR", $"Shape Partes no soportado: {definition.Shape}")
             };
         }
@@ -2618,6 +2672,209 @@ public sealed class PartesGatewayRunner
         }
 
         return DateTime.TryParse(value.ToString(), out var parsed) ? parsed : null;
+    }
+
+    private static readonly Dictionary<string, (string Code, string Message)> SueldLegajoErrorMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["NOT_FOUND"] = ("NOT_FOUND", "Legajo no encontrado."),
+        ["DUPLICATE_CODE"] = ("DUPLICATE_CODE", "Ya existe un legajo con ese numero."),
+        ["DUPLICATE_USER"] = ("DUPLICATE_USER", "Ese usuario ya esta asignado a otro legajo."),
+        ["REFERENCED"] = ("REFERENCED", "No se puede eliminar: el legajo esta referenciado en asignaciones o partes de produccion."),
+        ["INVALID_PARAMETERS"] = ("INVALID_PARAMETERS", "Parametros invalidos para legajo."),
+        ["tablaNoExiste"] = ("SQL_ERROR", "Tabla PQ_SUELD_LEGAJOS no disponible.")
+    };
+
+    private static readonly Dictionary<string, (string Code, string Message)> SueldTareaErrorMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["NOT_FOUND"] = ("NOT_FOUND", "Tarea de sueldos no encontrada."),
+        ["DUPLICATE_CODE"] = ("DUPLICATE_CODE", "Ya existe una tarea de sueldos con ese codigo."),
+        ["REFERENCED"] = ("REFERENCED", "No se puede eliminar: la tarea esta asignada a uno o mas legajos."),
+        ["INVALID_PARAMETERS"] = ("INVALID_PARAMETERS", "Parametros invalidos para tarea de sueldos."),
+        ["tablaNoExiste"] = ("SQL_ERROR", "Tabla PQ_SUELD_TAREAS no disponible.")
+    };
+
+    private static readonly Dictionary<string, (string Code, string Message)> EstandarErrorMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["NOT_FOUND"] = ("NOT_FOUND", "Estandar no encontrado."),
+        ["OVERLAP"] = ("OVERLAP", "Ya existe un estandar activo para el mismo articulo y operacion con vigencia solapada."),
+        ["REFERENCED"] = ("REFERENCED", "No se pudo eliminar el estandar por referencias relacionadas."),
+        ["INVALID_PARAMETERS"] = ("INVALID_PARAMETERS", "Parametros invalidos para estandar."),
+        ["tablaNoExiste"] = ("SQL_ERROR", "Tabla PQ_PRD_ARTICULO_OPERACION_STD no disponible.")
+    };
+
+    private static object BuildGenericList(IReadOnlyList<IReadOnlyList<Dictionary<string, object?>>> resultSets)
+    {
+        var filas = resultSets.ElementAtOrDefault(0) ?? Array.Empty<Dictionary<string, object?>>();
+        var items = filas.Select(row => Keyed(row)).ToList();
+        return BuildListEnvelope(items);
+    }
+
+    private static PartesOutcome BuildGenericMutation(
+        IReadOnlyList<IReadOnlyList<Dictionary<string, object?>>> resultSets,
+        string recurso,
+        IReadOnlyDictionary<string, (string Code, string Message)> errorMap)
+    {
+        var row = resultSets.ElementAtOrDefault(0)?.FirstOrDefault();
+        if (row is null)
+        {
+            return Fail("SQL_ERROR", $"Respuesta vacia del SP ({recurso}).");
+        }
+
+        var keyed = Keyed(row);
+        var resultCode = GetString(keyed, "resultCode") ?? string.Empty;
+        if (!string.Equals(resultCode, "OK", StringComparison.OrdinalIgnoreCase))
+        {
+            if (errorMap.TryGetValue(resultCode, out var mapped))
+            {
+                return Fail(mapped.Code, mapped.Message);
+            }
+
+            return Fail(
+                string.IsNullOrWhiteSpace(resultCode) ? "SQL_ERROR" : resultCode,
+                $"Error al guardar {recurso} ({resultCode}).");
+        }
+
+        keyed.Remove("resultCode");
+        return Ok(keyed);
+    }
+
+    private static PartesOutcome BuildGenericDelete(IReadOnlyList<IReadOnlyList<Dictionary<string, object?>>> resultSets)
+    {
+        var row = resultSets.ElementAtOrDefault(0)?.FirstOrDefault();
+        if (row is null)
+        {
+            return Fail("SQL_ERROR", "Respuesta vacia del SP Delete.");
+        }
+
+        var keyed = Keyed(row);
+        var resultCode = GetString(keyed, "resultCode") ?? string.Empty;
+        if (!string.Equals(resultCode, "OK", StringComparison.OrdinalIgnoreCase))
+        {
+            if (SueldLegajoErrorMap.TryGetValue(resultCode, out var mapped)
+                || SueldTareaErrorMap.TryGetValue(resultCode, out mapped)
+                || EstandarErrorMap.TryGetValue(resultCode, out mapped))
+            {
+                return Fail(mapped.Code, mapped.Message);
+            }
+
+            return Fail(string.IsNullOrWhiteSpace(resultCode) ? "SQL_ERROR" : resultCode, resultCode);
+        }
+
+        return Ok(new Dictionary<string, object?>());
+    }
+
+    private static PartesOutcome BuildEstandaresEspecificacion(
+        IReadOnlyList<IReadOnlyList<Dictionary<string, object?>>> resultSets)
+    {
+        var header = resultSets.ElementAtOrDefault(0)?.FirstOrDefault();
+        if (header is null)
+        {
+            return Fail("SQL_ERROR", "Respuesta vacia del SP Especificacion.");
+        }
+
+        var keyed = Keyed(header);
+        var resultCode = GetString(keyed, "resultCode") ?? "OK";
+        if (string.Equals(resultCode, "INVALID_PARAMETERS", StringComparison.OrdinalIgnoreCase))
+        {
+            return Fail("INVALID_PARAMETERS", "Debe indicar un articulo valido.");
+        }
+
+        if (string.Equals(resultCode, "NOT_FOUND", StringComparison.OrdinalIgnoreCase))
+        {
+            return Fail("NOT_FOUND", "El articulo no existe en el catalogo.");
+        }
+
+        var ops = resultSets.ElementAtOrDefault(1)
+            ?? (string.Equals(resultCode, "OK", StringComparison.OrdinalIgnoreCase)
+                ? Array.Empty<Dictionary<string, object?>>()
+                : Array.Empty<Dictionary<string, object?>>());
+
+        return Ok(new Dictionary<string, object?>
+        {
+            ["id_articulo"] = GetInt(keyed, "id_articulo"),
+            ["articulo_codigo"] = GetString(keyed, "articulo_codigo") ?? string.Empty,
+            ["articulo_descripcion"] = GetString(keyed, "articulo_descripcion") ?? string.Empty,
+            ["incremento_orden"] = GetInt(keyed, "incremento_orden") ?? 10,
+            ["operaciones"] = ops.Select(row => (object)new Dictionary<string, object?>(Keyed(row))).ToList()
+        });
+    }
+
+    private static object BuildInformesAuditoria(IReadOnlyList<IReadOnlyList<Dictionary<string, object?>>> resultSets)
+    {
+        var meta = resultSets.ElementAtOrDefault(0)?.FirstOrDefault();
+        var filas = resultSets.ElementAtOrDefault(1) ?? Array.Empty<Dictionary<string, object?>>();
+        var items = filas.Select(row => Keyed(row)).ToList();
+        var envelope = (Dictionary<string, object?>)BuildListEnvelope(items);
+        if (meta is not null)
+        {
+            var keyed = Keyed(meta);
+            envelope["estado_criterio"] = GetInt(keyed, "estado_criterio");
+            envelope["circuito_activo"] = GetBool(keyed, "circuito_activo") ?? false;
+        }
+
+        return envelope;
+    }
+
+    private static bool HasNullishKey(IReadOnlyDictionary<string, object?> parameters, string key)
+    {
+        if (!parameters.TryGetValue(key, out var raw))
+        {
+            return false;
+        }
+
+        if (raw is null)
+        {
+            return true;
+        }
+
+        return raw is JsonElement { ValueKind: JsonValueKind.Null };
+    }
+
+    private static IReadOnlyDictionary<string, object?> FlattenNestedFilters(
+        IReadOnlyDictionary<string, object?> parameters)
+    {
+        var flat = new Dictionary<string, object?>(parameters, StringComparer.OrdinalIgnoreCase);
+        if (!parameters.TryGetValue("filter", out var filterRaw) || filterRaw is null)
+        {
+            return flat;
+        }
+
+        void addFilter(string name, object? value)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return;
+            }
+
+            flat["filter_" + name] = value;
+        }
+
+        switch (filterRaw)
+        {
+            case JsonElement { ValueKind: JsonValueKind.Object } je:
+                foreach (var prop in je.EnumerateObject())
+                {
+                    addFilter(prop.Name, prop.Value.ValueKind == JsonValueKind.Null ? null : ConvertValue(prop.Value));
+                }
+
+                break;
+            case Dictionary<string, object?> dict:
+                foreach (var kv in dict)
+                {
+                    addFilter(kv.Key, kv.Value);
+                }
+
+                break;
+            case IReadOnlyDictionary<string, object?> ro:
+                foreach (var kv in ro)
+                {
+                    addFilter(kv.Key, kv.Value);
+                }
+
+                break;
+        }
+
+        return flat;
     }
 
     private static PartesOutcome Ok(object? data) =>
